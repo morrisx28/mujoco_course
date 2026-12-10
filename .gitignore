@@ -9,9 +9,11 @@ plots/
 lecture*/solution/
 midterm/solution/
 hw2/solution/
+final/solution/
 lecture7/outputs/
 lecture8/outputs/
 midterm/outputs/
+final/outputs/
 
 # Generated reference-motion recordings; submit these separately for HW5.
 lecture6/outputs/

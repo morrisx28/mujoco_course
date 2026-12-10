@@ -1,0 +1,8 @@
+# Only needed if you do not run the sim2sim from the pineapple_rl_mjlab venv (recommended:
+# `uv run python ...` inside that checkout, which already has all of these).
+# mujoco must match the version your policy was trained with (pineapple_rl_mjlab pins ~=3.10.0).
+mujoco==3.10.0
+onnxruntime==1.24.3
+numpy>=1.26
+pyyaml>=6.0
+matplotlib>=3.8

@@ -1,0 +1,138 @@
+# Open Duck Mini V2 sim2sim config (NTUT MuJoCo course final).
+#
+# Robot, control and simulation values are copied from pineapple_rl_mjlab
+# scripts/sim2sim/config/open_duck_mini_v2.yaml, which mirrors the mjlab task
+# Mjlab-Velocity-Flat-OpenDuck-Mini-V2 in play mode. Do not change them: the test is
+# only meaningful if it runs the robot your policy was trained for.
+
+xml_path: "robot/open_duck_mini_v2/scene_sim2sim.xml"   # relative to final/
+
+simulation_dt: 0.002
+control_decimation: 10
+
+# Match open_duck_mini_v2_env_cfg's MujocoCfg; the XML's own iterations="1" is
+# replaced, as get_spec() does in training.
+mujoco:
+  integrator: implicitfast
+  iterations: 10
+  ls_iterations: 5
+  ccd_iterations: 50
+  impratio: 1.0
+  cone: pyramidal
+  disableflags: [eulerdamp]
+
+open_duck:
+  base_body_name: trunk_assembly
+  init_base_pos: [0.0, 0.0, 0.15]
+  # Leg and head subsets of actuated_joints; actions follow actuated_joints.
+  leg_joints:
+    - left_hip_yaw
+    - left_hip_roll
+    - left_hip_pitch
+    - left_knee
+    - left_ankle
+    - right_hip_yaw
+    - right_hip_roll
+    - right_hip_pitch
+    - right_knee
+    - right_ankle
+  head_joints: [neck_pitch, head_pitch, head_yaw, head_roll]
+  # Policy action and observation order of the 14 actuated joints: left leg,
+  # head, right leg. Leg actions act about home, head actions about the head
+  # command (a residual), each sign scaled to at most action_scale.
+  actuated_joints:
+    - left_hip_yaw
+    - left_hip_roll
+    - left_hip_pitch
+    - left_knee
+    - left_ankle
+    - neck_pitch
+    - head_pitch
+    - head_yaw
+    - head_roll
+    - right_hip_yaw
+    - right_hip_roll
+    - right_hip_pitch
+    - right_knee
+    - right_ankle
+  # Exact HOME angles in actuated order (the ONNX metadata rounds them and
+  # repeats them on the passive backlash joints, which actually rest at zero).
+  home:
+    - 0.002
+    - 0.053
+    - -0.63
+    - 1.368
+    - -0.784
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - -0.003
+    - -0.065
+    - 0.635
+    - 1.379
+    - -0.796
+  backlash_suffix: _backlash
+  action_scale: 0.25
+  motor_target_margin: 0.01
+  max_motor_velocity: 5.24
+  action_history_steps: 3
+  # feasible_reference.npz period.
+  gait_period_steps: 27
+  foot_geoms: [left_foot_bottom_tpu, right_foot_bottom_tpu]
+  floor_geom: floor
+  # neck_pitch, head_pitch, head_yaw, head_roll in rad: the pose the head's
+  # residual actions are centered on.
+  head_command: [0.0, 0.0, 0.0, 0.0]
+  # Keyboard teleop limits (the training head command ranges) and step, rad.
+  head_ranges:
+    - [-0.34, 1.1]
+    - [-0.78, 0.78]
+    - [-1.5, 1.5]
+    - [-0.5, 0.5]
+  head_step: 0.1
+
+# Training command ranges and teleop increments.
+cmd_init: [0.0, 0.0, 0.0]
+lin_vel_x_range: [-0.15, 0.15]
+lin_vel_y_range: [-0.2, 0.2]
+ang_vel_z_range: [-1.0, 1.0]
+lin_step: 0.05
+ang_step: 0.25
+
+# Observation noise used in training (uniform, +- half width, applied before scaling).
+# open_duck_mini_v2/env_cfgs.py: gyro 0.1, accelerometer 0.05, joint positions by joint
+# type (head 0), joint velocities 2.5 rad/s.
+training_obs_noise:
+  gyro: 0.1
+  accelerometer: 0.05
+  joint_pos: {hip: 0.03, knee: 0.05, ankle: 0.08}
+  joint_vel: 2.5
+
+# Perturbation profiles (see sim2sim/perturbations.py for the meaning of each key).
+profiles:
+  # mjlab play mode: no noise, no delay, nominal actuators.
+  nominal: {}
+  # Roughly what the policy saw in training.
+  train:
+    obs_noise_scale: 1.0
+    action_delay_steps: [0, 2]
+    kp_scale: [0.9, 1.1]
+    damping_scale: [0.9, 1.1]
+    frictionloss_scale: [0.9, 1.1]
+    motor_offset: 0.03
+  # The final's gate: harder than training, closer to a real robot.
+  stress:
+    obs_noise_scale: 2.0
+    head_joint_noise: 0.02
+    gyro_bias: 0.02
+    accel_bias: 0.2
+    joint_pos_bias: 0.02
+    contact_flip_prob: 0.02
+    action_delay_steps: [0, 3]
+    kp_scale: [0.8, 1.2]
+    damping_scale: [0.8, 1.2]
+    frictionloss_scale: [0.8, 1.2]
+    forcerange_scale: [0.8, 1.0]
+    motor_offset: 0.03
+    torque_noise_std: 0.03
